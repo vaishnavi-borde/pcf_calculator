@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+langchain
+langgraph
+langchain-google-genai
+chromadb
+networkx
+pydantic
+sqlalchemy
+python-multipart
+python-dotenv
+reportlab
