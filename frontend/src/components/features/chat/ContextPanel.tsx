@@ -1,21 +1,56 @@
 "use client";
 
 import React, { useState } from "react";
-import { Info, Layers, Beaker, CheckCircle2 } from "lucide-react";
+import { Info, Layers, Beaker, CheckCircle2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const ContextPanel = ({ workflowState }: { workflowState?: any }) => {
+interface ContextPanelProps {
+  workflowState?: any;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export const ContextPanel = ({
+  workflowState,
+  mobileOpen = false,
+  onCloseMobile,
+}: ContextPanelProps) => {
   const [activeTab, setActiveTab] = useState<"product" | "lifecycle" | "data">("product");
 
   return (
-    <div className="hidden xl:flex w-96 flex-col border-l border-border bg-card/50 backdrop-blur-sm relative z-10 h-full overflow-hidden">
-      {/* Header */}
-      <div className="p-4 border-b border-border bg-card shrink-0">
-        <h2 className="font-semibold text-foreground flex items-center gap-2">
-          <Info className="w-4 h-4 text-primary" />
-          Context Details
-        </h2>
-      </div>
+    <>
+      {/* Mobile / Tablet Drawer Backdrop (< xl) */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/45 backdrop-blur-xs xl:hidden"
+          onClick={onCloseMobile}
+        />
+      )}
+
+      <div
+        className={cn(
+          "flex-col border-l border-border bg-card xl:bg-card/50 xl:backdrop-blur-sm h-full overflow-hidden transition-transform duration-300 ease-in-out",
+          "fixed inset-y-0 right-0 z-50 w-96 max-w-[90vw] shadow-2xl xl:shadow-none xl:static xl:z-10 xl:flex xl:translate-x-0",
+          mobileOpen ? "flex translate-x-0" : "hidden xl:flex translate-x-full"
+        )}
+      >
+        {/* Header */}
+        <div className="p-4 border-b border-border bg-card shrink-0 flex items-center justify-between">
+          <h2 className="font-semibold text-foreground flex items-center gap-2">
+            <Info className="w-4 h-4 text-primary" />
+            Context Details
+          </h2>
+          {onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close context details"
+              className="xl:hidden p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
 
       {/* Tabs */}
       <div className="flex items-center px-4 pt-2 border-b border-border bg-card shrink-0">
@@ -205,6 +240,7 @@ export const ContextPanel = ({ workflowState }: { workflowState?: any }) => {
           </div>
         )}
       </div>
-    </div>
+      </div>
+    </>
   );
 };

@@ -171,6 +171,7 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
   const [submissionStatus, setSubmissionStatus] = useState<"idle" | "submitting" | "submitted" | "failed">("idle");
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [isCollectionOpen, setIsCollectionOpen] = useState(true);
+  const [isMobileContextOpen, setIsMobileContextOpen] = useState(false);
 
   // Synchronize entered values and data strategy from workflowState
   useEffect(() => {
@@ -737,7 +738,7 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Describe your product or enter additional details..."
-            className="flex-1 bg-transparent border-none focus:outline-none px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground"
+            className="flex-1 min-w-0 bg-transparent border-none focus:outline-none px-3 sm:px-4 py-2.5 sm:py-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground"
             disabled={loading}
           />
           <button
@@ -769,31 +770,32 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
           currentStage={activeStage}
           onSelectStage={(stage) => setActiveStage(stage)}
           workflowState={workflowState}
+          onOpenMobileContext={showContextPanel ? () => setIsMobileContextOpen(true) : undefined}
         />
 
         {/* Scrollable Main Workspace Area */}
-        <div className="flex-1 overflow-y-auto min-h-0 px-4 py-6 space-y-6 pb-28">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-24 sm:pb-28">
           {/* Chat Messages Stream */}
-          <div className="max-w-4xl mx-auto space-y-4">
+          <div className="max-w-4xl mx-auto space-y-3.5 sm:space-y-4">
             {messages.map((msg) => (
               <div 
                 key={msg.id} 
                 className={cn(
-                  "flex gap-3.5 max-w-[90%]",
+                  "flex gap-2.5 sm:gap-3.5 max-w-[95%] sm:max-w-[90%]",
                   msg.role === "user" ? "ml-auto flex-row-reverse" : "mr-auto"
                 )}
               >
                 <div className={cn(
-                  "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5",
+                  "w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5",
                   msg.role === "assistant" 
                     ? "bg-primary text-primary-foreground shadow-2xs" 
                     : "bg-muted text-muted-foreground"
                 )}>
-                  {msg.role === "assistant" ? <Bot className="w-4 h-4" /> : <UserIcon className="w-4 h-4" />}
+                  {msg.role === "assistant" ? <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <UserIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
                 </div>
 
                 <div className={cn(
-                  "px-4 py-3 rounded-2xl text-xs sm:text-sm leading-relaxed",
+                  "px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl text-xs sm:text-sm leading-relaxed min-w-0 break-words overflow-hidden",
                   msg.role === "user" 
                     ? "bg-primary text-primary-foreground rounded-tr-xs" 
                     : "bg-card border border-border text-foreground rounded-tl-xs shadow-xs"
@@ -826,7 +828,7 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
                     value={boundaryForm.functionalUnit}
                     onChange={(e) => setBoundaryForm(prev => ({ ...prev, functionalUnit: e.target.value }))}
                     placeholder="e.g. 1 unit, 1 kg, 1 piece"
-                    className="w-full bg-background border border-border focus:border-primary rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none"
+                    className="w-full bg-background border border-border focus:border-primary rounded-lg px-3 py-2 text-base sm:text-xs text-foreground focus:outline-none"
                   />
                   <span className="text-[10px] text-muted-foreground mt-1 block">
                     The reference quantity to which emissions are allocated (e.g. 1 piece, 1 kg).
@@ -904,13 +906,19 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
         </div>
 
         {/* Pinned Bottom Action / Composer Bar - Always visible, never clipped */}
-        <div className="shrink-0 p-3 sm:p-4 bg-background/95 backdrop-blur-md border-t border-border z-30 shadow-lg">
+        <div className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 bg-background/95 backdrop-blur-md border-t border-border z-30 shadow-lg">
           {renderStickyFooter()}
         </div>
       </div>
       
-      {/* Context Details Panel (Right Sidebar on XL viewports) */}
-      {showContextPanel && <ContextPanel workflowState={workflowState} />}
+      {/* Context Details Panel (Docked on XL, Slide-Over Drawer on Mobile/Tablet) */}
+      {showContextPanel && (
+        <ContextPanel
+          workflowState={workflowState}
+          mobileOpen={isMobileContextOpen}
+          onCloseMobile={() => setIsMobileContextOpen(false)}
+        />
+      )}
     </div>
   );
 };

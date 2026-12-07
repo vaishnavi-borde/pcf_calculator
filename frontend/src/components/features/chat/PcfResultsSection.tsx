@@ -57,7 +57,7 @@ export const PcfResultsSection: React.FC<PcfResultsSectionProps> = ({
     const unresolvedFactors = summary.filter((s: any) => s.status === "REVIEW_REQUIRED" || s.status === "NEEDS_FACTOR");
 
     return (
-      <div className="bg-card border border-border rounded-2xl shadow-xs p-6 max-w-4xl mx-auto space-y-5 animate-in fade-in duration-200">
+      <div className="bg-card border border-border rounded-2xl shadow-xs p-4 sm:p-6 max-w-4xl mx-auto space-y-5 animate-in fade-in duration-200">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-muted text-muted-foreground flex items-center justify-center shrink-0">
             <BarChart3 className="w-5 h-5" />
@@ -174,7 +174,7 @@ export const PcfResultsSection: React.FC<PcfResultsSectionProps> = ({
   ];
 
   return (
-    <div className="bg-card border border-border rounded-2xl shadow-xs p-5 sm:p-6 max-w-4xl mx-auto space-y-6 animate-in fade-in duration-200">
+    <div className="bg-card border border-border rounded-2xl shadow-xs p-3.5 sm:p-6 max-w-4xl mx-auto space-y-5 sm:space-y-6 animate-in fade-in duration-200">
       {/* Result Status Banner */}
       {isDemo ? (
         <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">

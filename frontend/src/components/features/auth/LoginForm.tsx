@@ -97,7 +97,7 @@ export function LoginForm() {
   };
 
   return (
-    <div className="order-1 lg:order-2 flex-1 flex flex-col justify-center items-center px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-12 bg-background relative">
+    <div className="order-1 lg:order-2 flex-1 flex flex-col justify-center items-center pt-16 pb-6 px-4 sm:px-8 sm:py-10 lg:px-12 lg:py-12 bg-background relative">
       {/* Subtle Theme Switcher */}
       <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
         <button
@@ -168,7 +168,7 @@ export function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full h-11 px-3.5 rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all shadow-2xs"
+              className="w-full h-11 px-3.5 rounded-xl border border-border bg-card text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all shadow-2xs"
               placeholder="name@company.com"
             />
           </div>
@@ -205,7 +205,7 @@ export function LoginForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={6}
-                  className="w-full h-11 pl-3.5 pr-11 rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all shadow-2xs"
+                  className="w-full h-11 pl-3.5 pr-11 rounded-xl border border-border bg-card text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all shadow-2xs"
                   placeholder="••••••••"
                 />
                 <button

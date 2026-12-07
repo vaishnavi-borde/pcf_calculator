@@ -137,7 +137,7 @@ export const FactorResolutionSection: React.FC<FactorResolutionSectionProps> = (
   });
 
   return (
-    <div className="bg-card border border-border rounded-2xl shadow-xs p-5 sm:p-6 max-w-4xl mx-auto space-y-6 animate-in fade-in duration-200">
+    <div className="bg-card border border-border rounded-2xl shadow-xs p-3.5 sm:p-6 max-w-4xl mx-auto space-y-5 sm:space-y-6 animate-in fade-in duration-200">
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
         <div>
@@ -553,7 +553,7 @@ export const FactorResolutionSection: React.FC<FactorResolutionSectionProps> = (
                           placeholder="e.g. 1.84"
                           value={clar.efValue || ""}
                           onChange={(e) => onClarificationChange(reqId, "efValue", e.target.value)}
-                          className="w-full bg-background border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary"
+                          className="w-full bg-background border border-border rounded-lg px-2.5 py-1.5 text-base sm:text-xs text-foreground focus:outline-none focus:border-primary"
                         />
                       </div>
 
@@ -610,9 +610,9 @@ export const FactorResolutionSection: React.FC<FactorResolutionSectionProps> = (
 
       {/* Embedded Strategy Selector & Primary Recalculate Action */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-border">
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground font-medium">Strategy:</span>
-          <div className="w-56">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-xs text-muted-foreground font-medium shrink-0">Strategy:</span>
+          <div className="flex-1 min-w-0 sm:w-56 sm:flex-none">
             <SelectDropdown
               value={dataStrategy}
               onChange={(val) => onDataStrategyChange(val as DataStrategy)}

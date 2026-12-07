@@ -151,7 +151,7 @@ export const ActivityDataSection: React.FC<ActivityDataSectionProps> = ({
   }
 
   return (
-    <div className="bg-card border border-border rounded-2xl shadow-xs p-5 sm:p-6 max-w-4xl mx-auto space-y-6 animate-in fade-in duration-200">
+    <div className="bg-card border border-border rounded-2xl shadow-xs p-3.5 sm:p-6 max-w-4xl mx-auto space-y-5 sm:space-y-6 animate-in fade-in duration-200">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
         <div>
@@ -230,21 +230,21 @@ export const ActivityDataSection: React.FC<ActivityDataSectionProps> = ({
                 onClick={() => toggleStage(stage.id)}
                 className="w-full px-4 py-3 bg-muted/40 hover:bg-muted/60 transition-colors flex items-center justify-between cursor-pointer text-left"
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <span className="w-6 h-6 rounded-md bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">
                     {stageIdx + 1}
                   </span>
-                  <div>
-                    <h3 className="font-semibold text-xs text-foreground flex items-center gap-2">
-                      <span>{stage.name}</span>
-                      <span className="text-[11px] font-normal text-muted-foreground">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-xs text-foreground flex items-center gap-1.5 flex-wrap">
+                      <span className="truncate">{stage.name}</span>
+                      <span className="text-[11px] font-normal text-muted-foreground shrink-0">
                         ({reqs.length} {reqs.length === 1 ? "activity" : "activities"})
                       </span>
                     </h3>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-2">
                   <span
                     className={cn(
                       "text-[10px] font-semibold px-2 py-0.5 rounded-full",
@@ -336,11 +336,11 @@ export const ActivityDataSection: React.FC<ActivityDataSectionProps> = ({
                                 placeholder="Enter quantity..."
                                 value={val}
                                 onChange={(e) => onQuantityChange(reqId, e.target.value)}
-                                className="w-full bg-background border border-border focus:border-primary rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none"
+                                className="w-full bg-background border border-border focus:border-primary rounded-lg px-3 py-1.5 text-base sm:text-xs text-foreground focus:outline-none"
                                 id={`input-qty-${reqId}`}
                               />
                             </div>
-                            <div className="w-28 shrink-0">
+                            <div className="w-24 sm:w-28 shrink-0">
                               <SelectDropdown
                                 id={`input-unit-${reqId}`}
                                 value={currentUnit}

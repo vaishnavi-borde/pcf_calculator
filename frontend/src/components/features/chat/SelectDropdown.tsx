@@ -37,6 +37,7 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
+  const [alignRight, setAlignRight] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number>(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -60,6 +61,8 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
     } else {
       setOpenUpward(false);
     }
+    // Align to right edge if min-width would overflow narrow mobile viewports
+    setAlignRight(rect.left + 176 > window.innerWidth - 8);
   };
 
   const toggleOpen = () => {
@@ -182,7 +185,8 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
           role="listbox"
           tabIndex={-1}
           className={cn(
-            "absolute left-0 right-0 z-50 min-w-[160px] max-h-56 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl text-foreground focus:outline-none",
+            "absolute z-50 min-w-[160px] max-w-[calc(100vw-2rem)] max-h-56 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl text-foreground focus:outline-none",
+            alignRight ? "right-0" : "left-0 right-0",
             openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5",
             menuClassName
           )}
