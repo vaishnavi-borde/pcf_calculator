@@ -26,4 +26,8 @@ Thumbs.db
 
 # Project specifics
 .pytest_cache/
+backend/.pytest_cache/
 backend/chroma_db/
+backup/
+
+.env.backend.secret

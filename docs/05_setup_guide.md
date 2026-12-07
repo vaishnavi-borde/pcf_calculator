@@ -53,3 +53,4 @@ This document explains how to get the project running on your local machine.
 Ensure your Firebase project has the following enabled:
 - **Authentication**: Email/Password and/or Google Sign-In.
 - **Firestore Database**: Running in "Test Mode" (or with configured security rules) so the application can read and write chat histories.
+         

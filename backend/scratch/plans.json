@@ -1,0 +1,450 @@
+{
+  "Cotton T-shirt": {
+    "product_name": "Cotton T-shirt",
+    "category": "Apparel & Textiles",
+    "functional_unit": "1 unit",
+    "system_boundary": "Cradle-to-Grave",
+    "stages": [
+      {
+        "id": "stage_0",
+        "name": "Raw Material Cultivation",
+        "description": null,
+        "order": 0,
+        "required_activity_data": [
+          {
+            "id": "req_0_0",
+            "label": "Cotton Fiber Weight",
+            "unit": "kg",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          },
+          {
+            "id": "req_0_1",
+            "label": "Water Usage",
+            "unit": "unit",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_1",
+        "name": "Textile Processing & Dyeing",
+        "description": null,
+        "order": 1,
+        "required_activity_data": [
+          {
+            "id": "req_1_0",
+            "label": "Energy Usage",
+            "unit": "kWh",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          },
+          {
+            "id": "req_1_1",
+            "label": "Chemicals",
+            "unit": "kg",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_2",
+        "name": "Garment Manufacturing",
+        "description": null,
+        "order": 2,
+        "required_activity_data": [
+          {
+            "id": "req_2_0",
+            "label": "Energy Usage",
+            "unit": "kWh",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_3",
+        "name": "Distribution",
+        "description": null,
+        "order": 3,
+        "required_activity_data": [
+          {
+            "id": "req_3_0",
+            "label": "Transport Distance",
+            "unit": "km",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_4",
+        "name": "Use Phase",
+        "description": null,
+        "order": 4,
+        "required_activity_data": [
+          {
+            "id": "req_4_0",
+            "label": "Washing Energy",
+            "unit": "kWh",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_5",
+        "name": "End of Life",
+        "description": null,
+        "order": 5,
+        "required_activity_data": [
+          {
+            "id": "req_5_0",
+            "label": "Landfill Waste",
+            "unit": "kg",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      }
+    ]
+  },
+  "Steel chair": {
+    "product_name": "Steel chair",
+    "category": "Furniture",
+    "functional_unit": "1 chair",
+    "system_boundary": "Cradle-to-Gate",
+    "stages": [
+      {
+        "id": "stage_0",
+        "name": "Raw Material Extraction",
+        "description": null,
+        "order": 0,
+        "required_activity_data": [
+          {
+            "id": "req_0_0",
+            "label": "Steel Weight",
+            "unit": "kg",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          },
+          {
+            "id": "req_0_1",
+            "label": "Wood Weight",
+            "unit": "kg",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_1",
+        "name": "Fabrication",
+        "description": null,
+        "order": 1,
+        "required_activity_data": [
+          {
+            "id": "req_1_0",
+            "label": "Energy Usage",
+            "unit": "kWh",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_2",
+        "name": "Distribution",
+        "description": null,
+        "order": 2,
+        "required_activity_data": [
+          {
+            "id": "req_2_0",
+            "label": "Transport Distance",
+            "unit": "km",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      }
+    ]
+  },
+  "Laptop": {
+    "product_name": "Laptop",
+    "category": "Electronics",
+    "functional_unit": "1 laptop used for 5 years",
+    "system_boundary": "Cradle-to-Grave",
+    "stages": [
+      {
+        "id": "stage_0",
+        "name": "Component Extraction & Production",
+        "description": null,
+        "order": 0,
+        "required_activity_data": [
+          {
+            "id": "req_0_0",
+            "label": "Metals Weight",
+            "unit": "kg",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          },
+          {
+            "id": "req_0_1",
+            "label": "Silicon Weight",
+            "unit": "kg",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_1",
+        "name": "Assembly",
+        "description": null,
+        "order": 1,
+        "required_activity_data": [
+          {
+            "id": "req_1_0",
+            "label": "Energy Usage",
+            "unit": "kWh",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_2",
+        "name": "Distribution",
+        "description": null,
+        "order": 2,
+        "required_activity_data": [
+          {
+            "id": "req_2_0",
+            "label": "Transport Distance",
+            "unit": "km",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_3",
+        "name": "Use Phase",
+        "description": null,
+        "order": 3,
+        "required_activity_data": [
+          {
+            "id": "req_3_0",
+            "label": "Electricity Consumption",
+            "unit": "kWh",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_4",
+        "name": "End of Life",
+        "description": null,
+        "order": 4,
+        "required_activity_data": [
+          {
+            "id": "req_4_0",
+            "label": "E-waste",
+            "unit": "kg",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      }
+    ]
+  },
+  "Plastic bottle": {
+    "product_name": "Plastic bottle",
+    "category": "Packaging",
+    "functional_unit": "1 bottle",
+    "system_boundary": "Cradle-to-Grave",
+    "stages": [
+      {
+        "id": "stage_0",
+        "name": "Raw Materials Extraction",
+        "description": null,
+        "order": 0,
+        "required_activity_data": [
+          {
+            "id": "req_0_0",
+            "label": "Material Weight",
+            "unit": "kg",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_1",
+        "name": "Manufacturing",
+        "description": null,
+        "order": 1,
+        "required_activity_data": [
+          {
+            "id": "req_1_0",
+            "label": "Energy Usage",
+            "unit": "kWh",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_2",
+        "name": "Distribution",
+        "description": null,
+        "order": 2,
+        "required_activity_data": [
+          {
+            "id": "req_2_0",
+            "label": "Transport Distance",
+            "unit": "km",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_3",
+        "name": "Use Phase",
+        "description": null,
+        "order": 3,
+        "required_activity_data": [
+          {
+            "id": "req_3_0",
+            "label": "Energy Usage",
+            "unit": "kWh",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      },
+      {
+        "id": "stage_4",
+        "name": "End of Life",
+        "description": null,
+        "order": 4,
+        "required_activity_data": [
+          {
+            "id": "req_4_0",
+            "label": "Waste",
+            "unit": "kg",
+            "description": null,
+            "required": true,
+            "data_type": "MISSING",
+            "allowed_values": null
+          }
+        ],
+        "optional_activity_data": [],
+        "applicable": true,
+        "data_source_preference": "primary_preferred"
+      }
+    ]
+  }
+}

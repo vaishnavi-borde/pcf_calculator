@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import Sidebar from "@/components/Sidebar";
+import { AuthProvider } from "@/lib/auth";
+import { PreferencesProvider, THEME_INIT_SCRIPT } from "@/lib/preferences";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "PCF Sustainability Expert AI",
-  description: "Enterprise AI for Product Carbon Footprint calculations",
+  title: "PCF Calculator — Product Carbon Footprint AI Consultant",
+  description: "Product Carbon Footprint Intelligence - AI powered sustainability workspace.",
 };
 
 export default function RootLayout({
@@ -16,17 +17,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${inter.className} min-h-screen bg-background text-foreground antialiased`}>
-        <div className="flex h-screen overflow-hidden">
-          {/* ChatGPT-style Sidebar */}
-          <Sidebar />
-          
-          {/* Main Content */}
-          <main className="flex-1 flex flex-col h-full relative">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className={`${inter.variable} font-sans antialiased bg-background text-foreground min-h-screen selection:bg-primary selection:text-primary-foreground transition-colors duration-150`}>
+        <PreferencesProvider>
+          <AuthProvider>
             {children}
-          </main>
-        </div>
+          </AuthProvider>
+        </PreferencesProvider>
       </body>
     </html>
   );

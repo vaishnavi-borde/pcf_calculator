@@ -1,0 +1,18 @@
+{
+  "Base_Carbone_V23.6.csv": {
+    "status": "Success",
+    "records_staged": 100
+  },
+  "ghg-conversion-factors-2026-flat-format-revised.xlsx": {
+    "status": "Success",
+    "records_staged": 100
+  },
+  "ghg-emission-factors-hub-2025.xlsx": {
+    "status": "Success",
+    "records_staged": 29
+  },
+  "Baseline_Carbon_Dioxide_Emission_Database_Version_22.0.xlsx": {
+    "status": "Success",
+    "records_staged": 5
+  }
+}
