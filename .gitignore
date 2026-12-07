@@ -29,5 +29,7 @@ Thumbs.db
 backend/.pytest_cache/
 backend/chroma_db/
 backup/
+frontend/AGENTS.md
+frontend/CLAUDE.md
 
 .env.backend.secret

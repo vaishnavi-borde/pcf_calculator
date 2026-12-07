@@ -17,7 +17,6 @@ Instead of manual spreadsheet modeling, users interact with a guided conversatio
 7. [Database Schema](#database-schema)
 8. [Local Setup & Running the Project](#local-setup--running-the-project)
 9. [Testing](#testing)
-10. [Additional Documentation](#additional-documentation)
 
 ---
 
@@ -32,7 +31,7 @@ Instead of manual spreadsheet modeling, users interact with a guided conversatio
 - **Semantic & Domain Safeguards**: Prevents cross-domain mismatches (e.g., semiconductor silicon wafers vs. food products, or primary manufacturing vs. recycling/disposal), checks unit dimensionality, and verifies geographic/lifecycle boundaries.
 - **Provenance & Calculation Eligibility**: Separately tracks factor origin (`PRIMARY_SUPPLIER`, `STAGED_DATASET`, `BENCHMARK_PROXY`, `AI_ESTIMATED`, `UNRESOLVED`), source citation, geographic applicability, confidence, and compliance (`VALIDATED_PCF` vs. `PROVISIONAL_PCF` vs. `DEMO_CALCULATED`).
 - **Deterministic Calculation & Lifecycle Aggregation**: Converts compatible units deterministically (`CalculationEngine`) and aggregates CO2e totals and hotspot percentages per lifecycle stage.
-- **Persistent Workspace**: Stores user conversations, workflow checkpoints, and generated PCF reports in PostgreSQL with Firebase Authentication.
+- **Persistent Workspace & UI Experience**: Stores user conversations, workflow checkpoints, and generated PCF reports in PostgreSQL with Firebase Authentication, alongside Dark/Light/System theming, Settings preferences, conversation pinning, and an interactive Carbon Traceability login experience.
 
 ---
 
@@ -132,7 +131,6 @@ PCF tool/
 ├── docker-compose.production.yml
 ├── .env.backend.secret                 # Backend environment config (not committed)
 ├── datasets/                           # Source spreadsheets, CSVs, and methodology PDFs
-├── docs/                               # Architecture and setup markdown guides
 ├── backend/
 │   ├── requirements.txt
 │   ├── alembic.ini
@@ -288,15 +286,3 @@ cd "frontend"
 npm.cmd run lint
 npm.cmd run build
 ```
-
----
-
-## Additional Documentation
-
-Detailed module notes are available in `docs/`:
-
-- [`docs/01_project_overview.md`](docs/01_project_overview.md)
-- [`docs/02_frontend_architecture.md`](docs/02_frontend_architecture.md)
-- [`docs/03_backend_architecture.md`](docs/03_backend_architecture.md)
-- [`docs/04_ai_workflow.md`](docs/04_ai_workflow.md)
-- [`docs/05_setup_guide.md`](docs/05_setup_guide.md)
