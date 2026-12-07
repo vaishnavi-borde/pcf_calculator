@@ -1,7 +1,22 @@
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { auth } from './firebase';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+function resolveBaseUrl(): string {
+  // Browser requests use NEXT_PUBLIC_API_URL if explicitly set, otherwise same-origin '/api'
+  // (routed by vercel.json to the backend service in production/vercel dev, or next.config.ts locally)
+  if (typeof window !== 'undefined') {
+    return process.env.NEXT_PUBLIC_API_URL || '/api';
+  }
+
+  // Server-side calls use Vercel's runtime service binding URL when available
+  if (process.env.BACKEND_URL) {
+    return `${process.env.BACKEND_URL.replace(/\/$/, '')}/api`;
+  }
+
+  return process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
+}
+
+const BASE_URL = resolveBaseUrl();
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: BASE_URL,
