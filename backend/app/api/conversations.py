@@ -5,7 +5,12 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 
 from app.db.database import get_db
-from app.db.crud import get_user_conversations, get_conversation, DatabaseConfigurationError
+from app.db.crud import (
+    get_user_conversations,
+    get_conversation,
+    delete_conversation,
+    DatabaseConfigurationError,
+)
 from app.api.workflow import WorkflowResponse
 from app.core.security import get_current_user
 
@@ -76,5 +81,28 @@ def get_conversation_detail(conversation_id: str, current_user: dict = Depends(g
             "messages": messages,
             "state": state_response
         }
+    except DatabaseConfigurationError as e:
+        raise HTTPException(status_code=501, detail=str(e))
+
+class DeleteConversationResponse(BaseModel):
+    status: str
+    conversation_id: str
+
+@router.delete("/{conversation_id}", response_model=DeleteConversationResponse)
+def remove_conversation(
+    conversation_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = current_user.get("uid")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+    try:
+        outcome = delete_conversation(db, conversation_id, user_id)
+        if outcome == "not_found":
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        if outcome == "forbidden":
+            raise HTTPException(status_code=403, detail="Not authorized")
+        return {"status": "deleted", "conversation_id": conversation_id}
     except DatabaseConfigurationError as e:
         raise HTTPException(status_code=501, detail=str(e))

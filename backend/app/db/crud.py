@@ -3,7 +3,8 @@ from sqlalchemy.exc import ProgrammingError, OperationalError, IntegrityError
 from app.db.models import (
     Conversation, Message, CalculationSession, User,
     FunctionalUnit, SystemBoundary, LifecycleStage, ProcessActivity,
-    EmissionResult, DataRequirement, DataRecord, ProxyAssumption, EmissionFactor
+    EmissionResult, DataRequirement, DataRecord, ProxyAssumption, EmissionFactor,
+    ValidationResult
 )
 import uuid
 import json
@@ -352,6 +353,35 @@ def get_calculation_session_by_conv(db: Session, conversation_id: str):
 def get_user_conversations(db: Session, user_id: str):
     try:
         return db.query(Conversation).filter(Conversation.user_id == user_id).order_by(Conversation.updated_at.desc()).all()
+    except Exception as e:
+        db.rollback()
+        if is_table_missing_error(e):
+            raise DatabaseConfigurationError("Conversation tables are unavailable in the current database.")
+        raise
+
+def delete_conversation(db: Session, conversation_id: str, user_id: str) -> str:
+    """
+    Deletes a conversation owned by user_id along with its messages, session,
+    and child relational records. Returns 'deleted', 'not_found', or 'forbidden'.
+    """
+    try:
+        conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
+        if not conv:
+            return "not_found"
+        if conv.user_id != user_id:
+            return "forbidden"
+
+        sessions = db.query(CalculationSession).filter(
+            CalculationSession.conversation_id == conversation_id
+        ).all()
+        for sess in sessions:
+            db.query(ValidationResult).filter(
+                ValidationResult.session_id == sess.id
+            ).delete(synchronize_session=False)
+
+        db.delete(conv)
+        db.commit()
+        return "deleted"
     except Exception as e:
         db.rollback()
         if is_table_missing_error(e):
