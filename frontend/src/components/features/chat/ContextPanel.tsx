@@ -10,7 +10,7 @@ interface ContextPanelProps {
   onCloseMobile?: () => void;
 }
 
-export const ContextPanel = ({
+export const ContextPanel = React.memo(({
   workflowState,
   mobileOpen = false,
   onCloseMobile,
@@ -243,4 +243,4 @@ export const ContextPanel = ({
       </div>
     </>
   );
-};
+});

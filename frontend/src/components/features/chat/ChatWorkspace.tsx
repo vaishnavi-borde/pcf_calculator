@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback, memo } from "react";
 import { 
   Send, 
   Bot, 
@@ -47,7 +47,7 @@ const BOUNDARY_OPTIONS: DropdownOption[] = [
 ];
 
 // Clean Markdown renderer that suppresses redundant 7-column ASCII tables in chat bubbles
-function MarkdownContent({ content }: { content: string }) {
+const MarkdownContent = memo(function MarkdownContent({ content }: { content: string }) {
   // If the message contains the backend's repetitive ASCII resolution table, replace it with a clean concise notice
   if (content.includes("| Lifecycle Stage | Activity |") || content.includes("| :--- | :--- |")) {
     const textBefore = content.split("### Activity Data & Emission Factor Resolution Summary")[0] || "";
@@ -137,7 +137,7 @@ function MarkdownContent({ content }: { content: string }) {
   }
 
   return <div className="space-y-1">{elements}</div>;
-}
+});
 
 export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) => {
   const router = useRouter();
@@ -172,6 +172,8 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [isCollectionOpen, setIsCollectionOpen] = useState(true);
   const [isMobileContextOpen, setIsMobileContextOpen] = useState(false);
+  const justCreatedSessionRef = useRef<string | null>(null);
+  const prevMsgCountRef = useRef<number>(1);
 
   // Synchronize entered values and data strategy from workflowState
   useEffect(() => {
@@ -229,19 +231,24 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
   };
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, workflowState, activeStage]);
+    if (messages.length > prevMsgCountRef.current) {
+      scrollToBottom();
+    }
+    prevMsgCountRef.current = messages.length;
+  }, [messages.length]);
 
   useEffect(() => {
     if (conversationId !== sessionId) {
       setSessionId(conversationId || null);
       if (conversationId) {
-        setMessages([{
-          id: "intro",
-          role: "assistant",
-          content: "Loading conversation...",
-          timestamp: new Date()
-        }]);
+        if (justCreatedSessionRef.current !== conversationId) {
+          setMessages([{
+            id: "intro",
+            role: "assistant",
+            content: "Loading conversation...",
+            timestamp: new Date()
+          }]);
+        }
       } else {
         setMessages([{
           id: "intro",
@@ -256,6 +263,10 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
 
   useEffect(() => {
     if (sessionId && user) {
+      if (justCreatedSessionRef.current === sessionId) {
+        justCreatedSessionRef.current = null;
+        return;
+      }
       import("@/lib/api").then(({ apiClient }) => {
         apiClient.get(`/v1/conversations/${sessionId}`)
           .then((res) => {
@@ -320,6 +331,7 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
       
       if (!sessionId) {
         res = await apiClient.post("/v1/workflow/start", { message: userMessage });
+        justCreatedSessionRef.current = res.data.session_id;
         setSessionId(res.data.session_id);
         router.push(`/chat/${res.data.session_id}`);
       } else {
@@ -329,6 +341,7 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
           if (clarifyErr.response?.status === 404) {
             // Gracefully recover from stale session by starting a fresh workflow session
             res = await apiClient.post("/v1/workflow/start", { message: userMessage });
+            justCreatedSessionRef.current = res.data.session_id;
             setSessionId(res.data.session_id);
             router.push(`/chat/${res.data.session_id}`);
           } else {
@@ -443,7 +456,7 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
     }
   };
 
-  const handleClarificationChange = (reqId: string, field: keyof ActivityClarification, value: string) => {
+  const handleClarificationChange = useCallback((reqId: string, field: keyof ActivityClarification, value: string) => {
     setClarifications(prev => ({
       ...prev,
       [reqId]: {
@@ -451,7 +464,32 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
         [field]: value
       }
     }));
-  };
+  }, []);
+
+  const handleQuantityChange = useCallback((reqId: string, val: string) => {
+    setQuantities(prev => ({ ...prev, [reqId]: val }));
+  }, []);
+
+  const handleUnitChange = useCallback((reqId: string, unit: string) => {
+    setUnits(prev => ({ ...prev, [reqId]: unit }));
+  }, []);
+
+  const handleToggleCollection = useCallback(() => {
+    setIsCollectionOpen(prev => !prev);
+  }, []);
+
+  const handleJumpToActivities = useCallback(() => {
+    setActiveStage("activity");
+    setIsCollectionOpen(true);
+  }, []);
+
+  const handleJumpToResolution = useCallback(() => {
+    setActiveStage("resolution");
+  }, []);
+
+  const handleCloseMobileContext = useCallback(() => {
+    setIsMobileContextOpen(false);
+  }, []);
 
   const handleStrategyChange = (newStrategy: DataStrategy) => {
     setDataStrategy(newStrategy);
@@ -854,9 +892,9 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
             <ActivityDataSection
               workflowState={workflowState}
               quantities={quantities}
-              onQuantityChange={(reqId, val) => setQuantities(prev => ({ ...prev, [reqId]: val }))}
+              onQuantityChange={handleQuantityChange}
               units={units}
-              onUnitChange={(reqId, unit) => setUnits(prev => ({ ...prev, [reqId]: unit }))}
+              onUnitChange={handleUnitChange}
               clarifications={clarifications}
               onClarificationChange={handleClarificationChange}
               dataStrategy={dataStrategy}
@@ -865,7 +903,7 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
               loading={loading}
               submissionError={submissionError}
               isOpen={isCollectionOpen}
-              onToggleOpen={() => setIsCollectionOpen(!isCollectionOpen)}
+              onToggleOpen={handleToggleCollection}
             />
           )}
 
@@ -878,10 +916,7 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
               dataStrategy={dataStrategy}
               onDataStrategyChange={handleStrategyChange}
               onRecalculate={() => handleSubmitActivityData(undefined, undefined, true)}
-              onJumpToActivities={() => {
-                setActiveStage("activity");
-                setIsCollectionOpen(true);
-              }}
+              onJumpToActivities={handleJumpToActivities}
               loading={loading}
             />
           )}
@@ -890,15 +925,9 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
           {(activeStage === "results" || ["CALCULATED", "DEMO_CALCULATED", "VALIDATED_PCF", "PROVISIONAL_PCF"].includes(workflowState?.status)) && (
             <PcfResultsSection
               workflowState={workflowState}
-              onModifyInputs={() => {
-                setActiveStage("activity");
-                setIsCollectionOpen(true);
-              }}
-              onJumpToResolution={() => setActiveStage("resolution")}
-              onJumpToActivities={() => {
-                setActiveStage("activity");
-                setIsCollectionOpen(true);
-              }}
+              onModifyInputs={handleJumpToActivities}
+              onJumpToResolution={handleJumpToResolution}
+              onJumpToActivities={handleJumpToActivities}
             />
           )}
 
@@ -916,7 +945,7 @@ export const ChatWorkspace = ({ conversationId }: { conversationId?: string }) =
         <ContextPanel
           workflowState={workflowState}
           mobileOpen={isMobileContextOpen}
-          onCloseMobile={() => setIsMobileContextOpen(false)}
+          onCloseMobile={handleCloseMobileContext}
         />
       )}
     </div>

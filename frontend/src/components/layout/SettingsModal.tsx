@@ -88,7 +88,7 @@ export const SettingsModal: React.FC = () => {
   const handleLogout = async () => {
     setSigningOut(true);
     try {
-      await auth.signOut();
+      await auth?.signOut();
       closeSettings();
     } catch (err) {
       console.error("Sign out error:", err);

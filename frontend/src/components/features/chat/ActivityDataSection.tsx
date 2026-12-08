@@ -66,7 +66,7 @@ const RESIN_OPTIONS: DropdownOption[] = [
   { value: "PVC", label: "PVC (Polyvinyl Chloride)" },
 ];
 
-export const ActivityDataSection: React.FC<ActivityDataSectionProps> = ({
+export const ActivityDataSection: React.FC<ActivityDataSectionProps> = React.memo(({
   workflowState,
   quantities,
   onQuantityChange,
@@ -521,4 +521,4 @@ export const ActivityDataSection: React.FC<ActivityDataSectionProps> = ({
       </div>
     </div>
   );
-};
+});

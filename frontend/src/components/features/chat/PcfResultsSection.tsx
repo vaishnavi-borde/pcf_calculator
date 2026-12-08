@@ -32,7 +32,7 @@ interface StageEmissions {
   activityCount: number;
 }
 
-export const PcfResultsSection: React.FC<PcfResultsSectionProps> = ({
+export const PcfResultsSection: React.FC<PcfResultsSectionProps> = React.memo(({
   workflowState,
   onModifyInputs,
   onJumpToResolution,
@@ -461,4 +461,4 @@ export const PcfResultsSection: React.FC<PcfResultsSectionProps> = ({
       </div>
     </div>
   );
-};
+});

@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload, joinedload
 from sqlalchemy.exc import ProgrammingError, OperationalError, IntegrityError
 from app.db.models import (
     Conversation, Message, CalculationSession, User,
@@ -51,7 +51,12 @@ def ensure_user(db: Session, user_id: str, email: str = None):
 
 def get_conversation(db: Session, conversation_id: str):
     try:
-        return db.query(Conversation).filter(Conversation.id == conversation_id).first()
+        return (
+            db.query(Conversation)
+            .options(selectinload(Conversation.messages), joinedload(Conversation.session))
+            .filter(Conversation.id == conversation_id)
+            .first()
+        )
     except Exception as e:
         db.rollback()
         if is_table_missing_error(e):
@@ -151,11 +156,24 @@ def sync_session_relational_models(db: Session, session_id: str, state_dict: dic
                 db.flush()
             stage_map[s_name] = stage_obj
 
-        # 4. Process Activities, Data Records & Proxy Assumptions
+        # 4. Process Activities, Data Records & Proxy Assumptions (batched to avoid N+1 DB round-trips)
         primary_data = state_dict.get("primary_data") or []
+        if not primary_data:
+            db.commit()
+            return
+
         all_factors = (state_dict.get("secondary_factors") or []) + (state_dict.get("emission_factors") or [])
         factors_by_id = {f.get("id"): f for f in all_factors if isinstance(f, dict) and f.get("id")}
         summary_map = {s.get("activity_name"): s for s in (state_dict.get("activity_summary") or [])}
+
+        stage_ids = list({s.id for s in stage_map.values() if s and s.id} | {s.id for s in existing_stages if s and s.id})
+        act_by_key = {}
+        if stage_ids:
+            for existing_act in db.query(ProcessActivity).filter(ProcessActivity.stage_id.in_(stage_ids)).all():
+                act_by_key[(existing_act.stage_id, existing_act.name)] = existing_act
+
+        prepared_activities = []
+        added_activities = False
 
         for act_data in primary_data:
             act_name = act_data.get("name")
@@ -165,17 +183,10 @@ def sync_session_relational_models(db: Session, session_id: str, state_dict: dic
             stage_obj = stage_map.get(stage_name) or (existing_stages[0] if existing_stages else None)
             stage_id = stage_obj.id if stage_obj else None
 
-            # ProcessActivity
-            act_obj = None
-            if stage_id:
-                act_obj = db.query(ProcessActivity).filter(
-                    ProcessActivity.stage_id == stage_id,
-                    ProcessActivity.name == act_name
-                ).first()
-
+            act_obj = act_by_key.get((stage_id, act_name)) if stage_id else None
             ef_info = factors_by_id.get(act_data.get("ef_id"))
             sum_info = summary_map.get(act_name) or {}
-            
+
             is_proxy = (
                 (ef_info and (ef_info.get("is_proxy") or "PROXY" in str(ef_info.get("source_classification", ""))))
                 or sum_info.get("is_proxy")
@@ -198,7 +209,9 @@ def sync_session_relational_models(db: Session, session_id: str, state_dict: dic
                     proxy_factor_unit=proxy_unit
                 )
                 db.add(act_obj)
-                db.flush()
+                if stage_id:
+                    act_by_key[(stage_id, act_name)] = act_obj
+                added_activities = True
             else:
                 act_obj.quantity = act_data.get("quantity")
                 act_obj.unit = act_data.get("unit")
@@ -207,8 +220,25 @@ def sync_session_relational_models(db: Session, session_id: str, state_dict: dic
                 act_obj.proxy_factor_unit = proxy_unit
                 act_obj.provenance_notes = act_data.get("provenance") or sum_info.get("reason")
 
-            # DataRequirement & DataRecord
-            d_req = db.query(DataRequirement).filter(DataRequirement.activity_id == act_obj.id).first()
+            prepared_activities.append((act_data, act_name, act_obj, ef_info, sum_info, is_proxy))
+
+        if added_activities:
+            db.flush()
+
+        act_ids = [item[2].id for item in prepared_activities if item[2].id is not None]
+        dreq_by_act = {}
+        eres_by_act = {}
+        if act_ids:
+            for dr in db.query(DataRequirement).filter(DataRequirement.activity_id.in_(act_ids)).all():
+                dreq_by_act[dr.activity_id] = dr
+            for er in db.query(EmissionResult).filter(EmissionResult.activity_id.in_(act_ids)).all():
+                eres_by_act[er.activity_id] = er
+
+        prepared_reqs = []
+        added_reqs = False
+
+        for act_data, act_name, act_obj, ef_info, sum_info, is_proxy in prepared_activities:
+            d_req = dreq_by_act.get(act_obj.id)
             if not d_req:
                 d_req = DataRequirement(
                     activity_id=act_obj.id,
@@ -217,86 +247,115 @@ def sync_session_relational_models(db: Session, session_id: str, state_dict: dic
                     acquisition_status="ACQUIRED" if act_data.get("quantity") is not None else "AWAITING_PRIMARY_DATA"
                 )
                 db.add(d_req)
-                db.flush()
+                dreq_by_act[act_obj.id] = d_req
+                added_reqs = True
             else:
                 d_req.acquisition_status = "ACQUIRED" if act_data.get("quantity") is not None else "AWAITING_PRIMARY_DATA"
 
-            # If factor is assigned or summary has factor, sync DataRecord & ProxyAssumption
             f_val = ef_info.get("value") if ef_info else sum_info.get("factor_value")
             f_unit = ef_info.get("unit") if ef_info else sum_info.get("factor_unit")
             f_source = ef_info.get("source_type") if ef_info else sum_info.get("factor_source")
             f_provenance = ef_info.get("provenance") if ef_info else sum_info.get("reason")
 
-            if f_val is not None:
-                d_rec = db.query(DataRecord).filter(DataRecord.requirement_id == d_req.id).first()
-                classification = "PROXY" if is_proxy else ("PRIMARY" if "PRIMARY" in str(f_source or "") else "SECONDARY")
-
-                if not d_rec:
-                    d_rec = DataRecord(
-                        requirement_id=d_req.id,
-                        source_classification=classification,
-                        value=f_val,
-                        original_unit=f_unit,
-                        normalized_value=f_val,
-                        normalized_unit=f_unit,
-                        source=f_source,
-                        validation_status="VALIDATED",
-                        provenance=f_provenance,
-                        is_approved=True
-                    )
-                    db.add(d_rec)
-                    db.flush()
-                else:
-                    d_rec.source_classification = classification
-                    d_rec.value = f_val
-                    d_rec.normalized_value = f_val
-                    d_rec.source = f_source
-                    d_rec.provenance = f_provenance
-
-                # ProxyAssumption
-                proxy_assump = (ef_info.get("proxy_assumption") if ef_info else None) or act_data.get("proxy_assumption")
-                if not proxy_assump and is_proxy:
-                    proxy_assump = {
-                        "estimation_method": sum_info.get("estimation_method") or f_source or "Domain-Aware Proxy",
-                        "rationale": sum_info.get("reason") or "Domain-aware proxy factor assignment",
-                        "uncertainty_confidence": sum_info.get("uncertainty_confidence") or "MEDIUM",
-                        "source_evidence": f_source or "Staged Benchmark",
-                        "model_metadata": json.dumps(sum_info.get("assumptions", [])) if sum_info.get("assumptions") else None
-                    }
-
-                if is_proxy and proxy_assump and isinstance(proxy_assump, dict):
-                    pa_obj = db.query(ProxyAssumption).filter(ProxyAssumption.record_id == d_rec.id).first()
-                    if not pa_obj:
-                        pa_obj = ProxyAssumption(
-                            record_id=d_rec.id,
-                            estimation_method=proxy_assump.get("estimation_method") or "Proxy Estimation",
-                            rationale=proxy_assump.get("rationale") or "Proxy Assumption",
-                            uncertainty_confidence=proxy_assump.get("uncertainty_confidence") or "MEDIUM",
-                            source_evidence=proxy_assump.get("source_evidence"),
-                            model_metadata=proxy_assump.get("model_metadata") or (json.dumps(proxy_assump.get("assumptions")) if proxy_assump.get("assumptions") else None),
-                            approval_status=True
-                        )
-                        db.add(pa_obj)
-                    else:
-                        pa_obj.estimation_method = proxy_assump.get("estimation_method") or pa_obj.estimation_method
-                        pa_obj.rationale = proxy_assump.get("rationale") or pa_obj.rationale
-                        pa_obj.uncertainty_confidence = proxy_assump.get("uncertainty_confidence") or pa_obj.uncertainty_confidence
-                        pa_obj.source_evidence = proxy_assump.get("source_evidence") or pa_obj.source_evidence
-
-            # EmissionResult
             if state_dict.get("total_co2e") is not None and f_val is not None and act_data.get("quantity") is not None:
                 try:
                     q = float(act_data["quantity"])
                     val = float(f_val)
                     calculated_co2e = q * val
-                    e_res = db.query(EmissionResult).filter(EmissionResult.activity_id == act_obj.id).first()
+                    e_res = eres_by_act.get(act_obj.id)
                     if not e_res:
                         e_res = EmissionResult(activity_id=act_obj.id, calculated_co2e=calculated_co2e)
                         db.add(e_res)
+                        eres_by_act[act_obj.id] = e_res
                     else:
                         e_res.calculated_co2e = calculated_co2e
                 except Exception:
                     pass
+
+            if f_val is not None:
+                prepared_reqs.append((act_data, d_req, ef_info, sum_info, is_proxy, f_val, f_unit, f_source, f_provenance))
+
+        if added_reqs:
+            db.flush()
+
+        req_ids = [item[1].id for item in prepared_reqs if item[1].id is not None]
+        drec_by_req = {}
+        if req_ids:
+            for rec in db.query(DataRecord).filter(DataRecord.requirement_id.in_(req_ids)).all():
+                drec_by_req[rec.requirement_id] = rec
+
+        prepared_recs = []
+        added_recs = False
+
+        for act_data, d_req, ef_info, sum_info, is_proxy, f_val, f_unit, f_source, f_provenance in prepared_reqs:
+            d_rec = drec_by_req.get(d_req.id)
+            classification = "PROXY" if is_proxy else ("PRIMARY" if "PRIMARY" in str(f_source or "") else "SECONDARY")
+
+            if not d_rec:
+                d_rec = DataRecord(
+                    requirement_id=d_req.id,
+                    source_classification=classification,
+                    value=f_val,
+                    original_unit=f_unit,
+                    normalized_value=f_val,
+                    normalized_unit=f_unit,
+                    source=f_source,
+                    validation_status="VALIDATED",
+                    provenance=f_provenance,
+                    is_approved=True
+                )
+                db.add(d_rec)
+                drec_by_req[d_req.id] = d_rec
+                added_recs = True
+            else:
+                d_rec.source_classification = classification
+                d_rec.value = f_val
+                d_rec.normalized_value = f_val
+                d_rec.source = f_source
+                d_rec.provenance = f_provenance
+
+            if is_proxy:
+                prepared_recs.append((act_data, d_rec, ef_info, sum_info, f_source))
+
+        if added_recs:
+            db.flush()
+
+        rec_ids = [item[1].id for item in prepared_recs if item[1].id is not None]
+        pa_by_rec = {}
+        if rec_ids:
+            for pa in db.query(ProxyAssumption).filter(ProxyAssumption.record_id.in_(rec_ids)).all():
+                pa_by_rec[pa.record_id] = pa
+
+        for act_data, d_rec, ef_info, sum_info, f_source in prepared_recs:
+            proxy_assump = (ef_info.get("proxy_assumption") if ef_info else None) or act_data.get("proxy_assumption")
+            if not proxy_assump:
+                proxy_assump = {
+                    "estimation_method": sum_info.get("estimation_method") or f_source or "Domain-Aware Proxy",
+                    "rationale": sum_info.get("reason") or "Domain-aware proxy factor assignment",
+                    "uncertainty_confidence": sum_info.get("uncertainty_confidence") or "MEDIUM",
+                    "source_evidence": f_source or "Staged Benchmark",
+                    "model_metadata": json.dumps(sum_info.get("assumptions", [])) if sum_info.get("assumptions") else None
+                }
+
+            if proxy_assump and isinstance(proxy_assump, dict):
+                pa_obj = pa_by_rec.get(d_rec.id)
+                if not pa_obj:
+                    pa_obj = ProxyAssumption(
+                        record_id=d_rec.id,
+                        estimation_method=proxy_assump.get("estimation_method") or "Proxy Estimation",
+                        rationale=proxy_assump.get("rationale") or "Proxy Assumption",
+                        uncertainty_confidence=proxy_assump.get("uncertainty_confidence") or "MEDIUM",
+                        source_evidence=proxy_assump.get("source_evidence"),
+                        model_metadata=proxy_assump.get("model_metadata") or (json.dumps(proxy_assump.get("assumptions")) if proxy_assump.get("assumptions") else None),
+                        approval_status=True
+                    )
+                    db.add(pa_obj)
+                    pa_by_rec[d_rec.id] = pa_obj
+                else:
+                    pa_obj.estimation_method = proxy_assump.get("estimation_method") or pa_obj.estimation_method
+                    pa_obj.rationale = proxy_assump.get("rationale") or pa_obj.rationale
+                    pa_obj.uncertainty_confidence = proxy_assump.get("uncertainty_confidence") or pa_obj.uncertainty_confidence
+                    pa_obj.source_evidence = proxy_assump.get("source_evidence") or pa_obj.source_evidence
 
         db.commit()
     except Exception as e:

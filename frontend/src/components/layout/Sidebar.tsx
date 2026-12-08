@@ -93,9 +93,27 @@ export const Sidebar = ({
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
-  // Load conversations from backend when authenticated
+  const loadedUserRef = useRef<string | null>(null);
+  const loadedIdsRef = useRef<Set<string>>(new Set());
+
+  // Load conversations from backend when authenticated (avoid refetching on every navigation between loaded chats)
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      loadedUserRef.current = null;
+      loadedIdsRef.current = new Set();
+      return;
+    }
+
+    const activeChatId = pathname.startsWith("/chat/")
+      ? pathname.slice(6).split("/")[0]
+      : null;
+    const hasLoadedForUser = loadedUserRef.current === user.uid;
+    const isKnownChat = !activeChatId || loadedIdsRef.current.has(activeChatId);
+
+    if (hasLoadedForUser && isKnownChat) {
+      return;
+    }
+
     let active = true;
     import("@/lib/api").then(({ apiClient }) => {
       apiClient
@@ -109,6 +127,8 @@ export const Sidebar = ({
             seen.add(item.id);
             return true;
           });
+          loadedUserRef.current = user.uid;
+          loadedIdsRef.current = seen;
           setConversations(deduped);
         })
         .catch((err) => {
@@ -269,7 +289,7 @@ export const Sidebar = ({
   };
 
   const handleLogout = () => {
-    auth.signOut();
+    auth?.signOut();
   };
 
   const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {

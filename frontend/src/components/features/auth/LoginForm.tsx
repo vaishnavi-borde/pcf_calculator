@@ -8,7 +8,7 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
 } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { auth, isFirebaseConfigured, firebaseConfigError } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { Leaf, Loader2, AlertCircle, Eye, EyeOff, Sun, Moon } from "lucide-react";
 import { usePreferences } from "@/lib/preferences";
@@ -21,6 +21,35 @@ interface FirebaseAuthError {
 }
 
 const emptySubscribe = () => () => {};
+
+function mapFirebaseError(fbErr: FirebaseAuthError, fallback: string): string {
+  switch (fbErr.code) {
+    case "auth/popup-closed-by-user":
+      return "Sign-in popup was closed.";
+    case "auth/popup-blocked":
+      return "Sign-in popup was blocked by the browser. Please allow popups for this site.";
+    case "auth/unauthorized-domain": {
+      const host = typeof window !== "undefined" ? window.location.hostname : "this domain";
+      return `Domain "${host}" is not authorized in Firebase Authentication. Add it under Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+    }
+    case "auth/invalid-api-key":
+      return "Invalid Firebase API key. Verify NEXT_PUBLIC_FIREBASE_API_KEY in Vercel Environment Variables and redeploy.";
+    case "auth/operation-not-allowed":
+      return "This sign-in provider is disabled in Firebase Console -> Authentication -> Sign-in method.";
+    case "auth/network-request-failed":
+      return "Network error communicating with Firebase Authentication. Please check your connection and try again.";
+    case "auth/email-already-in-use":
+      return "An account with this email already exists.";
+    case "auth/invalid-credential":
+    case "auth/user-not-found":
+    case "auth/wrong-password":
+      return "Invalid email or password.";
+    case "auth/weak-password":
+      return "Password must be at least 6 characters.";
+    default:
+      return fbErr.message || fallback;
+  }
+}
 
 export function LoginForm() {
   const [mode, setMode] = useState<AuthMode>("login");
@@ -38,6 +67,10 @@ export function LoginForm() {
   const handleGoogleAuth = async () => {
     setError("");
     setMessage("");
+    if (!auth || !isFirebaseConfigured) {
+      setError(firebaseConfigError || "Firebase Authentication is not configured.");
+      return;
+    }
     setIsGoogleLoading(true);
 
     try {
@@ -45,14 +78,7 @@ export function LoginForm() {
       await signInWithPopup(auth, provider);
       router.push("/");
     } catch (err: unknown) {
-      const fbErr = err as FirebaseAuthError;
-      if (fbErr.code === "auth/popup-closed-by-user") {
-        setError("Sign-in popup was closed.");
-      } else if (fbErr.code === "auth/popup-blocked") {
-        setError("Sign-in popup was blocked by the browser.");
-      } else {
-        setError(fbErr.message || "Google authentication failed");
-      }
+      setError(mapFirebaseError(err as FirebaseAuthError, "Google authentication failed"));
     } finally {
       setIsGoogleLoading(false);
     }
@@ -62,6 +88,10 @@ export function LoginForm() {
     e.preventDefault();
     setError("");
     setMessage("");
+    if (!auth || !isFirebaseConfigured) {
+      setError(firebaseConfigError || "Firebase Authentication is not configured.");
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -77,20 +107,7 @@ export function LoginForm() {
         router.push("/");
       }
     } catch (err: unknown) {
-      const fbErr = err as FirebaseAuthError;
-      let errorMsg = fbErr.message || "Authentication failed";
-      if (fbErr.code === "auth/email-already-in-use") {
-        errorMsg = "An account with this email already exists.";
-      } else if (
-        fbErr.code === "auth/invalid-credential" ||
-        fbErr.code === "auth/user-not-found" ||
-        fbErr.code === "auth/wrong-password"
-      ) {
-        errorMsg = "Invalid email or password.";
-      } else if (fbErr.code === "auth/weak-password") {
-        errorMsg = "Password must be at least 6 characters.";
-      }
-      setError(errorMsg);
+      setError(mapFirebaseError(err as FirebaseAuthError, "Authentication failed"));
     } finally {
       setIsLoading(false);
     }

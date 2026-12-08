@@ -82,10 +82,59 @@ def canonicalize_product_form(form_input: Optional[str], fallback_tokens: Option
 class FactorMatchingEngine:
     def __init__(self, factors: Optional[List[NormalizedEmissionFactor]] = None):
         self.factors = factors or []
-        
+        self._by_dim: Dict[str, List[tuple]] = {}
+        self._token_index: Dict[str, Dict[str, Set[int]]] = {}
+        self._indexed_factors_id: int = 0
+        self._indexed_len: int = -1
+        self._rebuild_index()
+
     def set_factors(self, factors: List[NormalizedEmissionFactor]):
         self.factors = factors
-        
+        self._rebuild_index()
+
+    def _rebuild_index(self):
+        self._by_dim = {}
+        self._token_index = {}
+        for factor in self.factors:
+            if factor.validation_status == "REJECTED":
+                continue
+            dim = factor.physical_dimension or ""
+            factor_denom = factor.factor_unit.split("/")[-1].strip() if "/" in factor.factor_unit else factor.factor_unit
+            factor_text = f"{factor.name} {factor.description or ''} {factor.category}".lower()
+            factor_tokens = frozenset(extract_normalized_tokens(factor_text))
+            factor_name_tokens = frozenset(extract_normalized_tokens(factor.name))
+            factor_form = detect_product_form(factor_tokens)
+            factor_cat_lower = factor.category.lower()
+            factor_scope_lower = (factor.lifecycle_scope or "").lower()
+
+            bucket = self._by_dim.setdefault(dim, [])
+            idx = len(bucket)
+            bucket.append((
+                factor,
+                factor_denom,
+                factor_text,
+                factor_tokens,
+                factor_name_tokens,
+                factor_form,
+                factor_cat_lower,
+                factor_scope_lower,
+            ))
+
+            dim_tok_idx = self._token_index.setdefault(dim, {})
+            for tok in factor_tokens:
+                s = dim_tok_idx.get(tok)
+                if s is None:
+                    dim_tok_idx[tok] = {idx}
+                else:
+                    s.add(idx)
+
+        self._indexed_factors_id = id(self.factors)
+        self._indexed_len = len(self.factors)
+
+    def _ensure_index(self):
+        if self._indexed_factors_id != id(self.factors) or self._indexed_len != len(self.factors):
+            self._rebuild_index()
+
     def match_requirement(
         self,
         requirement: ActivityDataRequirement,
@@ -95,6 +144,7 @@ class FactorMatchingEngine:
         target_subregion: Optional[str] = None,
         target_accounting_basis: Optional[str] = None
     ) -> FactorMatchResult:
+        self._ensure_index()
         # Override with requirement metadata if provided
         geography = target_geography or requirement.geography
         boundary = target_boundary or requirement.lifecycle_boundary
@@ -151,39 +201,44 @@ class FactorMatchingEngine:
             expanded_core_domain.update(["electricity", "grid", "power", "generation"])
                         
         candidates: List[FactorCandidate] = []
-        
-        for factor in self.factors:
-            # 1. Reject unvalidated or rejected records
-            if factor.validation_status == "REJECTED":
-                continue
-                
-            # 2. Strict physical dimension compatibility check
-            if factor.physical_dimension != req_dim:
-                continue
-                
-            # 3. Documented conversion path check
-            factor_denom = factor.factor_unit.split("/")[-1].strip() if "/" in factor.factor_unit else factor.factor_unit
-            valid_conv, mult, formula = get_conversion_multiplier(requirement.unit, factor_denom)
+        bucket = self._by_dim.get(req_dim, [])
+        dim_tok_idx = self._token_index.get(req_dim, {})
+        lookup_tokens = expanded_core_domain if core_domain_tokens else expanded_keywords
+        candidate_indices: Set[int] = set()
+        for tok in lookup_tokens:
+            matched_ids = dim_tok_idx.get(tok)
+            if matched_ids:
+                candidate_indices.update(matched_ids)
+
+        conv_cache: Dict[str, Tuple[bool, float, str]] = {}
+
+        for idx in candidate_indices:
+            (
+                factor,
+                factor_denom,
+                factor_text,
+                factor_tokens,
+                factor_name_tokens,
+                factor_form,
+                factor_cat,
+                factor_scope,
+            ) = bucket[idx]
+
+            # Documented conversion path check (cached per denominator unit)
+            conv_res = conv_cache.get(factor_denom)
+            if conv_res is None:
+                conv_res = get_conversion_multiplier(requirement.unit, factor_denom)
+                conv_cache[factor_denom] = conv_res
+            valid_conv, mult, formula = conv_res
             if not valid_conv or mult <= 0:
                 continue
-                
+
             reasons: List[str] = []
             flags: List[str] = []
-            
-            factor_text = f"{factor.name} {factor.description or ''} {factor.category}".lower()
-            factor_tokens = extract_normalized_tokens(factor_text)
-            factor_name_tokens = extract_normalized_tokens(factor.name)
-            
-            # 4. Token-based domain relevance check:
-            # Must match at least one domain-identifying token (not merely lifecycle generic terms like 'production' or 'material')
-            if core_domain_tokens:
-                domain_matches = expanded_core_domain.intersection(factor_tokens)
-                if not domain_matches:
-                    continue
-            else:
-                domain_matches = expanded_keywords.intersection(factor_tokens)
-                if not domain_matches:
-                    continue
+
+            domain_matches = lookup_tokens.intersection(factor_tokens)
+            if not domain_matches:
+                continue
 
             matching_keywords = expanded_keywords.intersection(factor_tokens)
             base_score = (len(domain_matches) * 2 + len(matching_keywords)) / max(len(req_tokens) + 2, 1)
@@ -196,7 +251,6 @@ class FactorMatchingEngine:
                 reasons.append(f"Domain alignment on core keywords: {list(primary_matches)}")
                 
             # 5. Product Form & Geometry Safeguard (e.g. Structural Steel vs Steel Cans)
-            factor_form = detect_product_form(factor_tokens)
             if req_form and factor_form:
                 if req_form != factor_form:
                     score -= 0.60
@@ -347,8 +401,6 @@ class FactorMatchingEngine:
                 flags.append("Activity type mismatch: non-fuel material requested, but factor represents combustion fuel.")
 
             # 8. Lifecycle Boundary & Scope Safeguard (Scope 1 Combustion vs Scope 3 WTT; Material Production vs Waste)
-            factor_scope = (factor.lifecycle_scope or "").lower()
-            factor_cat = factor.category.lower()
             is_wtt_factor = "wtt" in factor_cat or "well-to-tank" in factor_scope or "upstream" in factor_text
             is_combustion_factor = "scope 1" in factor_scope or "combustion" in factor_text
             

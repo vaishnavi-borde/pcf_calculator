@@ -2,10 +2,18 @@ import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'ax
 import { auth } from './firebase';
 
 function resolveBaseUrl(): string {
-  // Browser requests use NEXT_PUBLIC_API_URL if explicitly set, otherwise same-origin '/api'
-  // (routed by vercel.json to the backend service in production/vercel dev, or next.config.ts locally)
+  // Browser requests use NEXT_PUBLIC_API_URL if explicitly set for a real remote host,
+  // otherwise same-origin '/api' (routed by vercel.json in production or next.config.ts locally).
   if (typeof window !== 'undefined') {
-    return process.env.NEXT_PUBLIC_API_URL || '/api';
+    const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
+    if (configured) {
+      const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(configured);
+      const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      if (!isLocalTarget || isLocalHost) {
+        return configured;
+      }
+    }
+    return '/api';
   }
 
   // Server-side calls use Vercel's runtime service binding URL when available
@@ -27,7 +35,7 @@ export const apiClient: AxiosInstance = axios.create({
 
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
-    const user = auth.currentUser;
+    const user = auth?.currentUser;
     if (user) {
       const token = await user.getIdToken();
       config.headers.Authorization = `Bearer ${token}`;

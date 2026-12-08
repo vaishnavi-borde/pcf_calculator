@@ -87,7 +87,7 @@ const getSourceBadge = (item: any) => {
   };
 };
 
-export const FactorResolutionSection: React.FC<FactorResolutionSectionProps> = ({
+export const FactorResolutionSection: React.FC<FactorResolutionSectionProps> = React.memo(({
   workflowState,
   clarifications,
   onClarificationChange,
@@ -657,4 +657,4 @@ export const FactorResolutionSection: React.FC<FactorResolutionSectionProps> = (
       </div>
     </div>
   );
-};
+});

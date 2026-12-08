@@ -38,12 +38,12 @@ export const CarbonEffectsLayer: React.FC = () => {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const resizeCanvas = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -52,6 +52,31 @@ export const CarbonEffectsLayer: React.FC = () => {
     };
 
     resizeCanvas();
+
+    // Pre-render radial smoke puff sprites by RGB color to avoid per-frame createRadialGradient allocations
+    const smokeSpriteCache = new Map<string, HTMLCanvasElement>();
+    const getSmokeSprite = (rgb: string) => {
+      const cached = smokeSpriteCache.get(rgb);
+      if (cached) return cached;
+      const offscreen = document.createElement("canvas");
+      const size = 64;
+      offscreen.width = size;
+      offscreen.height = size;
+      const octx = offscreen.getContext("2d");
+      if (octx) {
+        const half = size / 2;
+        const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0, `rgba(${rgb}, 1)`);
+        grad.addColorStop(0.55, `rgba(${rgb}, 0.55)`);
+        grad.addColorStop(1, `rgba(${rgb}, 0)`);
+        octx.fillStyle = grad;
+        octx.beginPath();
+        octx.arc(half, half, half, 0, Math.PI * 2);
+        octx.fill();
+      }
+      smokeSpriteCache.set(rgb, offscreen);
+      return offscreen;
+    };
 
     const particles: CarbonParticle[] = [];
     let rafId: number | null = null;
@@ -167,21 +192,19 @@ export const CarbonEffectsLayer: React.FC = () => {
         p.radius += p.growth * dtScale;
 
         if (p.isSmoke) {
-          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius);
-          grad.addColorStop(0, `rgba(${p.color}, ${currentAlpha})`);
-          grad.addColorStop(0.55, `rgba(${p.color}, ${currentAlpha * 0.55})`);
-          grad.addColorStop(1, `rgba(${p.color}, 0)`);
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fill();
+          const sprite = getSmokeSprite(p.color);
+          const size = p.radius * 2;
+          ctx.globalAlpha = currentAlpha;
+          ctx.drawImage(sprite, p.x - p.radius, p.y - p.radius, size, size);
         } else {
-          ctx.fillStyle = `rgba(${p.color}, ${currentAlpha})`;
+          ctx.globalAlpha = currentAlpha;
+          ctx.fillStyle = `rgb(${p.color})`;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
           ctx.fill();
         }
       }
+      ctx.globalAlpha = 1;
 
       if (particles.length > 0) {
         rafId = window.requestAnimationFrame(renderFrame);
